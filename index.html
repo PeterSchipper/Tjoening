@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Octaafpijp luistertest</title>
+<meta name="claude:search" content="Interactieve geluidssimulatie van een zescilinder raceauto, met een gewone uitlaat, octaafpijp, drievoudige pijp of dode zijbuis, naast een DTM V6 en een F1 V10. Je speelt de geluiden af en verstelt toerental, buislengte en gastemperatuur. Rood scherm met een tekening van de uitlaat en balken per boventoon. Ook wel: uitlaatsimulator, motorgeluid synthesizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700&family=Saira:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#a80f1c,#6d0a13);--bg:light-dark(#fff,#1a0c0d);--ink:light-dark(#210608,#fbeeee);--pale:#ffd9d6;--steel:#e9e4e1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Saira Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:30px}
+p{margin:.5em 0;max-width:66ch}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1100px;margin:auto}
+button,input{font:inherit}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{background:var(--red);color:#fff}
+#pipe{display:block;width:100%;max-height:330px;margin:8px 0}
+#pipe text{fill:#fff;font:600 19px Saira,sans-serif}
+.play{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.play button{min-height:76px;padding:10px 12px;text-align:left;border:0;background:#fff;color:#5c0710;cursor:pointer;line-height:1.25;font-weight:600}
+.play .sel{box-shadow:inset 0 -6px 0 #ff9a8f}.play small{display:block;font-weight:400;font-size:14px}
+.play button[aria-pressed=true]{background:#240306;color:#fff}
+@media(max-width:720px){.play{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band hero"><div class="in">
+<h1>Laat een zescilinder hoger klinken</h1>
+<p>Beluister eerst de gewone uitlaat en daarna de drie varianten. Gebruik een koptelefoon en begin zacht.</p>
+<svg id="pipe" viewBox="0 0 600 300" role="img" aria-label="Tekening van de gekozen uitlaat"></svg>
+<div class="play" id="play"></div>
+<p id="stat" aria-live="polite">Elk geluid trekt in zes seconden op. De schuiven hieronder veranderen de zescilinder; de DTM V6 en F1 V10 blijven gelijk.</p>
+</div></section>
+<style>
+.tune{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:36px}
+label{display:block;margin:18px 0 0;font-weight:600}label output{float:right}
+input[type=range]{width:100%;height:44px;accent-color:#c4152a;margin:0}
+.tune button{min-height:44px;padding:8px 18px;border:0;background:#a80f1c;color:#fff;font-weight:600;cursor:pointer;margin:12px 8px 0 0}
+.kind{display:flex;flex-wrap:wrap;gap:8px}.tune .kind button{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px #c4152a}.tune .kind button[aria-pressed=true]{background:#a80f1c;color:#fff}.tune .kind button{margin:12px 0 0;padding:8px 14px}.tune :focus-visible{outline-color:#c4152a}.bar{margin:14px 0}.bar b{float:right}.bar i{display:block;height:14px;margin-top:4px;background:#c9a9a6}.bar i+i{background:#c4152a}
+@media(max-width:720px){.tune{grid-template-columns:minmax(0,1fr);gap:20px}}
+</style>
+<section class="band"><div class="in tune">
+<div><h2>Stel de pijp af</h2><div class="kind" id="kind"></div>
+<label for="len"><span id="lenL"></span> <output id="lenO"></output></label><input id="len" type="range" min="0" max="120" step="1" value="70">
+<label for="tmp">Gastemperatuur <output id="tmpO"></output></label><input id="tmp" type="range" min="200" max="800" step="10" value="500">
+<label for="rpm">Toerental zescilinder <output id="rpmO"></output></label><input id="rpm" type="range" min="3000" max="9000" step="100" value="8000">
+<button id="sweep"></button><button id="holdB"></button><button id="holdA">Vast toerental, gewone uitlaat</button><button id="best">Beste lengte voor dit toerental</button>
+</div>
+<div><h2 id="res"></h2><p>Grijs is de gewone uitlaat, rood is met <span id="kn"></span>.</p><div id="bars"></div></div>
+</div></section>
+<section class="band hero"><div class="in"><h2>Wat je hoort, en wat niet</h2>
+<p>Dit is een rekenmodel, geen opname. De pulsen, boventonen en demping zijn vereenvoudigd en de golven doven elkaar expres niet volledig uit.</p>
+<p>Alle geluiden zijn even hard gemaakt, zodat je de klank vergelijkt. De echte uitlaat verandert ook in volume en vermogen. Weerkaatsingen, bochten en afkoeling onderweg zitten er niet in.</p>
+<p>Gebruik dit om te kiezen of het idee je bevalt, niet als definitieve maat voor het laswerk. Maak de lengte op de auto verstelbaar.</p>
+</div></section>
+<script>
+{
+/*SYNTH*/
+const SR=44100,sinT=new Float32Array(4097);for(let i=0;i<4097;i++)sinT[i]=Math.sin(i/4096*2*Math.PI);
+const sound=t=>331*Math.sqrt((t+273)/273);
+// twee paden, het lange iets zwakker (0,85) door verliezen
+const pipeH=(f,L,t,k='oct')=>{const p=2*Math.PI*f*L/sound(t),r=.85;
+  if(k==='tri')return Math.hypot(1+r*Math.cos(p)+r*r*Math.cos(2*p),r*Math.sin(p)+r*r*Math.sin(2*p))/(1+r+r*r);
+  if(k==='side'){const q=Math.min(25,Math.abs(Math.tan(p)));return 1/Math.hypot(1,q/2)} // dichte zijbuis, even wijd als de hoofdbuis
+  return Math.sqrt(1+r*r+2*r*Math.cos(p))/(1+r)};
+// demping door de uitlaat: lage tonen stralen slecht uit, hoge worden gedempt, plus vaste buisresonanties
+const body=f=>Math.sqrt(f/(f+350))/(1+(f/5200)**2)*(1+.5*Math.exp(-(((f-900)/260)**2))+.45*Math.exp(-(((f-2300)/500)**2)));
+const amp=(n,cyl,half)=>{const k=n/cyl;if(Number.isInteger(k))return 1/k**.8;if(half&&Number.isInteger(2*k))return half/(2*k)**.5;return .035/Math.sqrt(1+k)};
+function synth({cyl,half=0,r0,r1,ramp,hold,L=0,t=500,kind='oct'}){
+  const N=Math.round((ramp+hold)*SR),out=new Float32Array(N),B=256,M=cyl*10;
+  const ph=new Float64Array(M+1),a=new Float32Array(M+1);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let n=1;n<=M;n++)ph[n]=n%cyl?rnd():(.13*(n/cyl)**2)%1;
+  let jit=0,lp=0;
+  for(let b=0;b<N;b+=B){
+    const x=Math.min(1,b/SR/(ramp||1e-9));jit=jit*.9+(rnd()-.5)*.004;
+    const rpm=(r0+(r1-r0)*x**1.15)*(1+jit),fc=rpm/120,e=Math.min(B,N-b);
+    for(let n=1;n<=M;n++){const f=n*fc,g=f>15000?0:amp(n,cyl,half)*body(f)*(L?pipeH(f,L,t,kind):1),d=(g-a[n])/B,df=f/SR;
+      if(!g&&!a[n]){ph[n]=(ph[n]+df*e)%1;continue}
+      let v=b?a[n]:g,p=ph[n];for(let i=0;i<e;i++){out[b+i]+=v*sinT[p*4096|0];v+=b?d:0;p+=df;if(p>=1)p-=1}
+      ph[n]=p;a[n]=g}
+    for(let i=0;i<e;i++){lp+=.25*((rnd()-.5)-lp);out[b+i]+=lp*.1}
+  }
+  let q=0;for(const v of out)q+=v*v;const g=.16/Math.sqrt(q/N);
+  for(let i=0;i<N;i++){const fade=Math.min(1,i/900,(N-i)/3000);out[i]=Math.tanh(out[i]*g*1.1)*fade}
+  return out}
+/*END*/
+const $=i=>document.getElementById(i),nl=(v,d=0)=>v.toLocaleString('nl-NL',{maximumFractionDigits:d,minimumFractionDigits:d});
+const S=[
+ {n:'Zescilinder, gewone uitlaat',s:'3.000 tot 8.000 toeren',cyl:6,r0:3000,r1:8000},
+ {n:'Zescilinder, octaafpijp',s:'Twee paden, zelfde motor',cyl:6,r0:3000,r1:8000,kind:'oct'},
+ {n:'Zescilinder, drievoudige pijp',s:'Drie paden, zelfde motor',cyl:6,r0:3000,r1:8000,kind:'tri'},
+ {n:'Zescilinder, dode zijbuis',s:'Eén dichte buis, zelfde motor',cyl:6,r0:3000,r1:8000,kind:'side'},
+ {n:'DTM V6',s:'5.000 tot 11.500 toeren',cyl:6,r0:5000,r1:11500},
+ {n:'F1 V10',s:'8.000 tot 19.000 toeren',cyl:10,half:.4,r0:8000,r1:19000}];
+$('play').innerHTML=S.map((x,i)=>`<button id="p${i}" aria-pressed="false">${x.n}<small id="s${i}">${x.s}</small></button>`).join('');
+const K={oct:{n:'octaafpijp',l:'Extra lengte lange pad',d:2},tri:{n:'drievoudige pijp',l:'Extra lengte tweede pad',d:3},side:{n:'dode zijbuis',l:'Lengte zijbuis',d:4}};
+let lens={oct:70,tri:46,side:35},kind='oct';
+$('kind').innerHTML=Object.keys(K).map(k=>`<button id="k-${k}">${K[k].n[0].toUpperCase()+K[k].n.slice(1)}</button>`).join('');
+const pick=k=>{kind=k;$('len').value=lens[k];draw();save()};
+let ctx,src,cur=-1;
+const L=(k=kind)=>lens[k]/100,T=()=>+$('tmp').value,R=()=>+$('rpm').value;
+function stop(){if(src){src.onended=null;try{src.stop()}catch(e){}src=null}cur=-1;for(let i=0;i<S.length;i++)$('p'+i).setAttribute('aria-pressed','false')}
+function play(o,id,msg){
+  const same=cur===id;stop();if(same){$('stat').textContent='Gestopt.';return}
+  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){$('stat').textContent='Deze browser kan geen geluid afspelen.';return}
+  const d=synth(o),buf=ctx.createBuffer(1,d.length,SR);buf.copyToChannel(d,0);
+  src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);src.onended=()=>{stop();$('stat').textContent='Klaar. Speel een ander geluid af om te vergelijken.'};src.start();
+  cur=id;if(id<S.length)$('p'+id).setAttribute('aria-pressed','true');$('stat').textContent=msg}
+const six=i=>i<4;
+const go=i=>{const x=S[i];if(x.kind&&x.kind!==kind)pick(x.kind);play({cyl:x.cyl,half:x.half,r0:x.r0,r1:six(i)?R():x.r1,ramp:6,hold:1.5,L:x.kind?L(x.kind):0,kind:x.kind,t:T()},i,`Speelt: ${x.n}. Tik nog eens om te stoppen.`)};
+S.forEach((x,i)=>$('p'+i).onclick=()=>go(i));
+const hold=(p,id)=>play({cyl:6,r0:R(),r1:R(),ramp:0,hold:3,L:p?L():0,kind,t:T()},id,`Speelt: ${nl(R())} toeren, ${p?'met '+K[kind].n:'gewone uitlaat'}.`);
+// speel het lopende geluid opnieuw af met de nieuwe instellingen
+const live=()=>{const c=cur;if(c<0||c===4||c===5)return;stop();c>7?hold(c-8,c):go(c)};
+$('sweep').onclick=()=>go(S.findIndex(x=>x.kind===kind));
+$('holdA').onclick=()=>hold(0,8);$('holdB').onclick=()=>hold(1,9);
+$('best').onclick=()=>{lens[kind]=Math.min(120,Math.round(sound(T())/(K[kind].d*R()/20)*100));pick(kind);live()};
+function draw(){
+  const f=R()/20,l=L(),t=T();
+  $('lenL').textContent=K[kind].l;$('kn').textContent=K[kind].n;$('sweep').textContent='Optrekken, '+K[kind].n;$('holdB').textContent='Vast toerental, '+K[kind].n;S.forEach((x,i)=>$('p'+i).classList.toggle('sel',x.kind===kind));for(const k in K)$('k-'+k).setAttribute('aria-pressed',k===kind);
+  $('lenO').textContent=nl(l*100)+' cm'+(kind==='tri'?', derde +'+nl(l*200)+' cm':'');$('tmpO').textContent=nl(t)+' °C';$('rpmO').textContent=nl(R());$('s0').textContent='3.000 tot '+nl(R())+' toeren';
+  const db=k=>20*Math.log10(pipeH(f*k,l,t,kind)),d1=-db(1);
+  $('res').textContent=d1<.5?'De basistoon blijft even sterk':`De basistoon wordt ${nl(d1)} dB zachter`;
+  const v=[1,2,3,4].map(k=>[f*k,amp(6*k,6,0)*body(f*k),pipeH(f*k,l,t,kind)]),m=Math.max(...v.map(x=>x[1]));
+  $('bars').innerHTML=v.map((x,i)=>`<div class="bar">${['Basistoon','Octaaf hoger','Drie keer de basistoon','Twee octaven hoger'][i]}<b>${nl(x[0])} Hz</b><i style="width:${x[1]/m*100}%"></i><i style="width:${x[1]*x[2]/m*100}%"></i></div>`).join('');
+  const y=100+l*(kind==='tri'?55:85),y2=y+34+l*55,tube=(p,w=20)=>`<path d="${p}" fill="none" stroke="#3d0409" stroke-width="${w+5}"/><path d="${p}" fill="none" stroke="#e9e4e1" stroke-width="${w}"/><path d="${p}" fill="none" stroke="#fff" stroke-width="${w/4}" transform="translate(0,${-w/5})"/>`;
+  $('pipe').innerHTML=[0,1,2,3,4,5].map(i=>tube(`M10 ${32+i*22} C80 ${32+i*22} 90 87 160 87`,9)).join('')
+   +(kind==='side'?tube(`M340 87 V${95+l*150}`)+`<path d="M324 ${95+l*150} H356" stroke="#3d0409" stroke-width="8"/>`
+     :(kind==='tri'?tube(`M185 87 V${y2} Q185 ${y2+20} 205 ${y2+20} H475 Q495 ${y2+20} 495 ${y2} V87`,16):'')+tube(`M230 87 V${y} Q230 ${y+20} 250 ${y+20} H430 Q450 ${y+20} 450 ${y} V87`,kind==='tri'?16:20))
+   +tube('M155 87 H520',24)
+   +`<path d="M515 73 L590 58 V116 L515 101Z" fill="#e9e4e1" stroke="#3d0409" stroke-width="3"/>`
+   +`<text x="10" y="18">Zes cilinders</text>`+(kind==='side'?`<text x="366" y="${Math.max(135,95+l*75)}">Dichte zijbuis: ${nl(l*100)} cm</text>`:`<text x="340" y="66" text-anchor="middle">Kort pad</text><text x="340" y="${kind==='tri'?y2+54:l<.35?y+52:y+3}" text-anchor="middle">${kind==='tri'?`Langere paden: +${nl(l*100)} en +${nl(l*200)} cm`:`Lang pad: +${nl(l*100)} cm`}</text>`)+`<text x="590" y="44" text-anchor="end">Eindstuk</text>`}
+for(const k in K)$('k-'+k).onclick=()=>{pick(k);if(cur>0&&cur<4){stop();go(S.findIndex(x=>x.kind===k))}else if(cur===9)live()};
+for(const i of['len','tmp','rpm'])$(i).onchange=live;
+for(const i of['len','tmp','rpm'])$(i).oninput=()=>{if(i==='len')lens[kind]=+$('len').value;draw();save()};
+const save=()=>window.claude?.hot?.snapshot?.(()=>({lens,kind,tmp:$('tmp').value,rpm:$('rpm').value}));
+const start=d=>{for(const i of['tmp','rpm'])if(d?.[i])$(i).value=d[i];if(d?.lens)lens={...lens,...d.lens};else if(d?.len)lens.oct=Math.min(120,+d.len);if(K[d?.kind])kind=d.kind;$('len').value=lens[kind];draw()};
+draw();if(window.claude?.hot?.ready)window.claude.hot.ready(start);
+}
+</script></body></html>
